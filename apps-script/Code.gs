@@ -24,7 +24,7 @@ function doGet() {
 function doPost(e) {
   try {
     var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (!PASSWORD || PASSWORD === '請改成你自己的密碼' || req.key !== PASSWORD) {
+    if (!PASSWORD || req.key !== PASSWORD) {
       return json_({ ok: false, error: 'auth' });
     }
     if (req.tool === 'ping') return json_({ ok: true, payload: {} });
