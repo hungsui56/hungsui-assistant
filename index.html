@@ -44,9 +44,9 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFa
 </head>
 <body>
 <nav class="shell" aria-label="切換工具"><div class="in">
+  <a href="#money" data-k="money" style="--c:#c08a4a"><i></i>開銷</a>
   <a href="#cat" data-k="cat" style="--c:#d4af5e"><i></i>貓奴日常</a>
   <a href="#cycle" data-k="cycle" style="--c:#ead5a2"><i></i>週期追蹤</a>
-  <a href="#money" data-k="money" style="--c:#c08a4a"><i></i>開銷</a>
 </div></nav>
 
 <div class="app" id="app-cycle"></div>
@@ -705,7 +705,7 @@ td:first-child{position:sticky;inset-inline-start:0;background:var(--bg)}
   const HASH = { cycle: 'cycle', cat: 'cat', money: 'money' };
   const show = () => {
     let h = (location.hash || '').slice(1);
-    if (!HASH[h]) h = 'cat';
+    if (!HASH[h]) h = 'money';
     const k = HASH[h];
     for (const key of Object.keys(hosts)) hosts[key].hidden = key !== k;
     document.querySelectorAll('.shell a').forEach(a => a.setAttribute('aria-current', a.dataset.k === k ? 'page' : 'false'));
