@@ -1,26 +1,26 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hungsui Assistant</title>
 <meta name="apple-mobile-web-app-title" content="Hungsui Assistant">
-<meta name="theme-color" content="#181818">
+<meta name="theme-color" content="#121212">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <style>
 /* VOICE: quiet personal tool. IDEA: a ring binder with three tabbed sections.
    PICTURE: each section is the working tool itself. COLOUR: each section keeps its own palette; the tab bar is neutral ink.
    TYPE: Noto Sans TC throughout. LAYOUT: one tab row on top, the chosen tool below. */
-:root{color-scheme:light dark;--bg:light-dark(#f4f5f2,#11161a);--ink:light-dark(#18232a,#e6ecef);--muted:light-dark(#5d6a72,#9aa8b0);--line:light-dark(#d9dfe2,#2a363d);--chip:light-dark(#ffffff,#1a2329)}
+:root{color-scheme:dark;--bg:#121212;--ink:#f3ead6;--muted:#a89f8c;--line:#2e2a22;--chip:#1c1c1c;--gold:#d4af5e}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -29,8 +29,8 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFa
 .shell .in{max-width:960px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .shell a{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--chip);color:var(--ink);text-decoration:none;font-weight:700;font-size:16px;white-space:nowrap}
 .shell a i{width:10px;height:10px;border-radius:50%;background:var(--c)}
-.shell a[aria-current=page]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.shell a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.shell a[aria-current=page]{background:var(--gold);border-color:var(--gold);color:#181818}.shell a[aria-current=page] i{background:#181818}
+.shell a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .app[hidden]{display:none!important}
 .gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--bg);padding:24px}
 .gate[hidden]{display:none}
@@ -44,12 +44,14 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFa
 </head>
 <body>
 <nav class="shell" aria-label="切換工具"><div class="in">
-  <a href="#cycle" data-k="cycle" style="--c:#a3d0f0"><i></i>週期追蹤</a>
-  <a href="#cat" data-k="cat" style="--c:#a2601a"><i></i>貓奴日常</a>
+  <a href="#cat" data-k="cat" style="--c:#d4af5e"><i></i>貓奴日常</a>
+  <a href="#cycle" data-k="cycle" style="--c:#ead5a2"><i></i>週期追蹤</a>
+  <a href="#money" data-k="money" style="--c:#c08a4a"><i></i>開銷</a>
 </div></nav>
 
 <div class="app" id="app-cycle"></div>
 <div class="app" id="app-cat" hidden></div>
+<div class="app" id="app-money" hidden></div>
 
 <template id="tpl-cycle"><style>:host{display:block}
 
@@ -227,6 +229,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--fg); outlin
 .hnum b, .hnum b.sm, .hnum small, .hnum b.sm + small { font-size: 26px; line-height: 1.1; font-weight: 600; letter-spacing: 0; font-family: var(--font-num); margin-right: 0; }
 .hnum small:not(:last-child) { margin-right: 6px; }
 @media (max-width: 360px) { .big .n, .big .n.sm, .big .u, .big .n.sm + .u, .big .pre { font-size: 38px; } }
+
+/* 黑金主題 */
+:host{--bg:#121212 !important;--surface:#1c1c1c !important;--fg:#f3ead6 !important;--muted:#a89f8c !important;--line:#2e2a22 !important;--line-strong:#4d4535 !important;--danger:#ff8a80 !important;--shadow:rgba(0,0,0,.6) !important;color-scheme:dark !important;--accent:#d4af5e !important;--accent-ink:#e3c57f !important;--accent-soft:#2b2414 !important;--on-accent:#181818 !important}
 </style><div class="body">
 
 <div class="wrap">
@@ -497,6 +502,9 @@ h2 {
 button:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media (max-width: 360px) { .n { font-size: 46px; } }
+
+/* 黑金主題 */
+:host{--bg:#121212 !important;--surface:#1c1c1c !important;--fg:#f3ead6 !important;--muted:#a89f8c !important;--line:#2e2a22 !important;--line-strong:#4d4535 !important;--danger:#ff8a80 !important;--shadow:rgba(0,0,0,.6) !important;color-scheme:dark !important;--litter:#d4af5e !important;--litter-soft:#2b2414 !important;--pad:#ead5a2 !important;--pad-soft:#2a2619 !important;--bath:#c08a4a !important;--bath-soft:#2b1f12 !important;--on-accent:#181818 !important}
 </style><div class="body">
 
 <div class="wrap">
@@ -557,6 +565,60 @@ button:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
 </div>
 
 </div></template>
+<template id="tpl-money"><style>
+:host{display:block;color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f1f1ee);--mute:light-dark(#666,#a3a39e);--plane:light-dark(#d8d8d4,#2b2b29);--line:light-dark(#e4e4e0,#353532);--acc:#ffe600;--neg:light-dark(#b3261e,#ff8a80)}
+:host([data-theme=light]){color-scheme:light}:host([data-theme=dark]){color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+.exp{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+header{background:var(--plane);padding:28px 16px 0}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 6px;font-weight:500}
+#status{color:var(--mute);font-size:14px;margin:0 0 20px;min-height:1.5em}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{font:inherit;font-size:17px;border:0;background:transparent;color:var(--ink);padding:10px 20px;min-height:44px;cursor:pointer;border-radius:8px 8px 0 0}
+nav button[aria-selected=true]{background:var(--bg);font-weight:700}
+nav button:focus-visible,.chips button:focus-visible,#reload:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding:24px 16px 48px}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:20px}
+.chips button{flex:none;font:inherit;font-size:14px;min-height:32px;padding:0 10px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:22px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:32px}
+.fig{background:var(--bg);padding:16px}
+.fig span{display:block;color:var(--mute);font-size:14px}
+.fig b{display:block;font-size:clamp(24px,3.4vw,32px);font-weight:500;font-variant-numeric:tabular-nums;line-height:1.2}
+.fig.sum{background:var(--plane)}.fig.sum b{box-shadow:inset 0 -.32em var(--acc);display:inline}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px;align-items:start}
+.grid .wide{grid-column:1/-1}
+.hfigs .fig span,.houses section h2{font-size:24px;font-weight:700;color:var(--ink);line-height:1.3}
+.houses{gap:40px}.houses section{background:var(--plane);border-radius:12px;padding:20px 18px 14px;border-top:6px solid var(--ink)}.houses section h2{margin-bottom:12px}.houses td:first-child{background:var(--plane)}.houses td{border-color:light-dark(#c4c4bf,#3d3d3a)}
+h2.band{font-size:26px;font-weight:500;margin:0 0 14px}
+.extra{margin:44px -16px 0;padding:28px 16px 32px;background:var(--plane)}
+.extra .fig,.extra td:first-child{background:var(--plane)}.extra .figs{background:var(--mute);border-color:var(--mute)}
+@media(min-width:1272px){.extra{margin-inline:calc(620px - 50vw);padding-inline:calc(50vw - 620px)}}
+section h2{font-size:19px;margin:0 0 8px;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:start}
+th{font-weight:500;color:var(--mute);font-size:14px;border-bottom:1.5px solid var(--ink)}
+td.n,th.n{text-align:end}
+td.neg{color:var(--neg)}
+tr.total td{font-weight:700;border-top:1.5px solid var(--ink);border-bottom:0}
+td:first-child{position:sticky;inset-inline-start:0;background:var(--bg)}
+.empty{color:var(--mute);padding:24px 0}
+#reload{font:inherit;font-size:14px;border:1px solid var(--mute);background:transparent;color:var(--ink);border-radius:6px;padding:4px 10px;margin-inline-start:8px;cursor:pointer;min-height:32px}
+@media(max-width:600px){table{font-size:13px}nav button{padding:10px 14px}}
+
+/* 黑金主題 */
+:host{--bg:#121212 !important;--ink:#f3ead6 !important;--mute:#a89f8c !important;--plane:#1c1c1c !important;--line:#2e2a22 !important;--acc:#d4af5e !important;--neg:#ff8a80 !important;color-scheme:dark !important}
+</style>
+<div class="exp">
+<header><div class="wrap">
+<h1>開銷分類</h1>
+<p id="status">正在讀取 Google 試算表…</p>
+<nav role="tablist" id="tabs"></nav>
+</div></header>
+<main><div class="wrap" id="view"><p class="empty">載入中…</p></div></main>
+</div></template>
 
 <div class="gate" id="gate" hidden>
   <form class="gate-box" id="gate-form" autocomplete="off">
@@ -603,6 +665,13 @@ button:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
   else ask('請輸入密碼');
 
   var mcp = {
+    watchTool: function (server, tool, args, cb) {
+      var off = false;
+      mcp.callTool(server, tool, args).then(function (r) {
+        if (!off) cb({ type: 'data', result: r, cache: { storedAt: Date.now() } });
+      }, function (e) { if (!off) cb({ type: 'error', error: { message: e.message || String(e) } }); });
+      return { unsubscribe: function () { off = true; } };
+    },
     callTool: function (server, tool, args) {
       return post(tool, args, key).then(function (r) {
         if (r && r.ok) return { payload: r.payload || {} };
@@ -617,7 +686,7 @@ button:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
 <script>
 {
   window.__roots = {};
-  const keys = ['cycle', 'cat'];
+  const keys = ['cycle', 'cat', 'money'];
   const hosts = {};
   for (const k of keys) {
     const host = document.getElementById('app-' + k);
@@ -633,10 +702,10 @@ button:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
   themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   syncTheme();
 
-  const HASH = { cycle: 'cycle', cat: 'cat' };
+  const HASH = { cycle: 'cycle', cat: 'cat', money: 'money' };
   const show = () => {
     let h = (location.hash || '').slice(1);
-    if (!HASH[h]) h = 'cycle';
+    if (!HASH[h]) h = 'cat';
     const k = HASH[h];
     for (const key of Object.keys(hosts)) hosts[key].hidden = key !== k;
     document.querySelectorAll('.shell a').forEach(a => a.setAttribute('aria-current', a.dataset.k === k ? 'page' : 'false'));
@@ -1546,6 +1615,169 @@ function p2(n) { return n < 10 ? '0' + n : '' + n; }
 })();
 
 })(window.__roots["cat"]);
+</script>
+<script>
+(function(root){
+
+{
+const SHEET='1MImIzdLEfCuof5MbAYWc7rMCuHABK11ffbgC6FJg7pc';
+const CATS=[{id:'spend',name:'開銷',tab:'開銷'},{id:'tax',name:'稅務',tab:'稅務'},{id:'travel',name:'旅遊',tab:'旅遊'},{id:'house',name:'房產',tab:'房產'}];
+const HOUSE=/翠峰|馥華|畾畾/;
+const data={},stamp={},errs={};
+let cur='spend';try{const c=localStorage.getItem('expCat');if(CATS.some(x=>x.id===c))cur=c}catch(e){}
+let year=null;
+try{year=localStorage.getItem('expYear')}catch(e){}
+const $=s=>root.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isNum=s=>/^-?[\d,]+(\.\d+)?$/.test(String(s).trim())&&/\d/.test(s);
+const fmt=s=>{const v=Number(String(s).replace(/,/g,''));return isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:2}):s};
+const TOT=/^(total|總計|合計|結案)$/i;
+const blank=v=>String(v??'').trim()==='';
+
+function getValues(p){
+  if(!p)return null;
+  if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){return null}}
+  if(Array.isArray(p.values))return p.values;
+  if(p.structuredContent)return getValues(p.structuredContent);
+  if(Array.isArray(p.content)){for(const c of p.content){const v=getValues(c.text??c);if(v)return v}}
+  if(p.text)return getValues(p.text);
+  return null;
+}
+
+// split a block of rows into tables separated by fully empty columns
+function groups(rows){
+  rows=rows.filter(r=>r&&r.some(c=>!blank(c)));
+  if(!rows.length)return[];
+  const w=Math.max(...rows.map(r=>r.length));
+  const used=[...Array(w)].map((_,i)=>rows.some(r=>!blank(r[i])));
+  const out=[];let s=null;
+  for(let i=0;i<=w;i++){
+    if(i<w&&used[i]){if(s===null)s=i}
+    else if(s!==null){out.push(cut(rows,s,i));s=null}
+  }
+  return out.filter(Boolean);
+}
+function cut(rows,a,b){
+  let r=rows.map(x=>[...Array(b-a)].map((_,i)=>x[a+i]??'')).filter(x=>x.some(c=>!blank(c)));
+  if(!r.length)return null;
+  let title='';
+  if(r[0].filter(c=>!blank(c)).length===1&&r.length>1){title=r[0].find(c=>!blank(c));r.shift()}
+  let head=null;
+  if(r.length>1&&blank(r[0][0])&&r[0].slice(1).some(c=>!blank(c))&&!r[0].slice(1).every(c=>blank(c)||isNum(c)))head=r.shift();
+  const last=r[r.length-1];
+  if(r.length>1&&blank(last[0])&&last.slice(1).every(c=>blank(c)||isNum(c)))r[r.length-1]=['合計',...last.slice(1)];
+  return{title,head,rows:r};
+}
+function totalOf(g){
+  const t=g.rows.find(r=>TOT.test(String(r[0]).trim()));
+  if(!t)return null;
+  const v=[...t].reverse().find(c=>isNum(c));
+  return v==null?null:{l:String(t[0]).trim(),v};
+}
+const DT=/(\d{4})[.\/-]?(\d{2})[.\/-]?(\d{2})/;
+// a two-column list (item, amount) with dates in its labels becomes 日期 | 項目 | 金額
+function ledger(g){
+  if(g.head||g.rows.some(r=>r.slice(2).some(c=>!blank(c)))||!g.rows.some(r=>DT.test(r[0])))return g;
+  return{...g,head:['日期','項目','金額'],rows:g.rows.map(r=>{
+    const l=String(r[0]??'').trim(),m=l.match(DT);
+    if(!m)return['',l,r[1]??''];
+    const item=l.replace(m[0],'').trim();
+    return[`${m[1]}.${m[2]}.${m[3]}`,item||'付款',r[1]??''];
+  })};
+}
+function table(g){
+
+  const cols=g.head?g.head.length:Math.max(...g.rows.map(r=>r.length));
+  const numCol=[...Array(cols)].map((_,i)=>g.rows.some(r=>isNum(r[i])));
+  const cell=(c,i)=>{const n=isNum(c);return`<td class="${n||numCol[i]?'n':''}${n&&String(c).trim().startsWith('-')?' neg':''}">${esc(n?fmt(c):c)}</td>`};
+  const th=g.head?`<thead><tr>${g.head.map((c,i)=>`<th class="${numCol[i]?'n':''}">${esc(c)}</th>`).join('')}</tr></thead>`:'';
+  const body=g.rows.map(r=>`<tr class="${r.slice(0,2).some(c=>TOT.test(String(c).trim()))?'total':''}">${[...Array(cols)].map((_,i)=>cell(r[i]??'',i)).join('')}</tr>`).join('');
+  return`<section class="${cols>6?'wide':''}">${g.title?`<h2>${esc(g.title)}</h2>`:''}<div class="scroll"><table>${th}<tbody>${body}</tbody></table></div></section>`;
+}
+function figs(gs,inSum=()=>true){
+  const f=gs.map(g=>({t:g.title||'',o:totalOf(g)})).filter(x=>x.o&&x.t).map(x=>({t:x.t+' '+(/^total$/i.test(x.o.l)?'總計':x.o.l),v:x.o.v}));
+  const add=f.filter(x=>inSum(x.t));
+  const tot=add.reduce((a,x)=>a+Number(String(x.v).replace(/,/g,'')),0);
+  const sum=add.length>1?`<div class="fig sum"><span>總和</span><b>${esc(fmt(String(Math.round(tot*100)/100)))}</b></div>`:'';
+  return f.length?`<div class="figs">${sum}${f.map(x=>`<div class="fig"><span>${esc(x.t)}</span><b>${esc(fmt(x.v))}</b></div>`).join('')}</div>`:'';
+}
+function spendYears(rows){
+  const ys=[];
+  rows.forEach((r,i)=>{const m=String(r[0]??'').match(/^(\d{4})\s*信用卡/);if(m)ys.push({y:m[1],i})});
+  return ys.map((x,k)=>({y:x.y,rows:rows.slice(x.i,k+1<ys.length?ys[k+1].i:rows.length)}));
+}
+
+function render(){
+  $('#tabs').innerHTML=CATS.map(c=>`<button role="tab" id="t-${c.id}" aria-selected="${c.id===cur}" data-c="${c.id}">${c.name}</button>`).join('');
+  const cat=CATS.find(c=>c.id===cur),rows=data[cat.tab],v=$('#view');
+  const st=stamp[cat.tab];
+  $('#status').innerHTML=errs[cat.tab]?`讀取失敗：${esc(errs[cat.tab])} <button id="reload">重新整理</button>`:
+    rows?`資料來源：Google 試算表「Expenditures」・${st?'更新於 '+esc(new Date(st).toLocaleString('zh-TW',{hour12:false})):'即時'} <button id="reload">重新整理</button>`:'正在讀取 Google 試算表…';
+  if(!rows){v.innerHTML=`<p class="empty">${errs[cat.tab]?'無法讀取這個分類。':'載入中…'}</p>`;return}
+  if(cur==='spend'){
+    const ys=spendYears(rows);
+    if(!ys.length){v.innerHTML=figs(groups(rows))+`<div class="grid">${groups(rows).map(table).join('')}</div>`;return}
+    if(!ys.some(x=>x.y===year))year=ys[ys.length-1].y;
+    const sel=ys.find(x=>x.y===year),all=groups(sel.rows);
+    const main=all.filter(g=>/^\d{4}\s/.test(g.title)),side=all.filter(g=>!/^\d{4}\s/.test(g.title)&&!HOUSE.test(g.title));
+    const prop=false;
+    v.innerHTML=`<div class="chips">${[...ys].reverse().map(x=>`<button aria-pressed="${x.y===year}" data-y="${x.y}">${x.y}</button>`).join('')}</div>`
+      +`<h2 class="band">開銷</h2>`+figs(main)+`<div class="grid">${main.map(table).join('')}</div>`
+      +(side.length?`<div class="extra"><h2 class="band">${prop?'房產':'其他項目'}</h2>${figs(side,()=>false)}<div class="grid">${side.map(table).join('')}</div></div>`:'');
+  }else if(cur==='house'){
+    const blocks=[];
+    rows.forEach((r,i)=>{
+      const cells=(r||[]).filter(c=>!blank(c));
+      const prev=rows[i-1]||[];
+      const start=!blocks.length||(cells.length===1&&!blank(r[0])&&!isNum(r[0])&&!prev.some(c=>!blank(c)));
+      if(start&&cells.length)blocks.push([]);
+      if(blocks.length)blocks[blocks.length-1].push(r);
+    });
+    const gs=blocks.flatMap(b=>groups(b));
+    v.innerHTML=gs.length?figs(gs,()=>false).replace('class="figs"','class="figs hfigs"')+`<div class="grid houses">${gs.map(table).join('')}</div>`:'<p class="empty">找不到房產的表格。</p>';
+  }else{
+    const gs=groups(rows);
+    v.innerHTML=(gs.length?figs(gs)+`<div class="grid">${gs.map(table).join('')}</div>`:'<p class="empty">這個分類沒有資料。</p>');
+  }
+}
+
+root.addEventListener('click',e=>{
+  const t=e.target.closest('[data-c]');if(t){cur=t.dataset.c;try{localStorage.setItem('expCat',cur)}catch(e){}render();return}
+  const y=e.target.closest('[data-y]');if(y){year=y.dataset.y;try{localStorage.setItem('expYear',year)}catch(e){}render();return}
+  if(e.target.id==='reload')load(true);
+});
+render();
+
+let mcp=null;const watches=[];
+async function load(force){
+  if(!mcp)return;
+  if(force){watches.forEach(w=>{try{w&&w.unsubscribe&&w.unsubscribe()}catch(e){}});watches.length=0}
+  for(const c of CATS.filter((c,i)=>CATS.findIndex(d=>d.tab===c.tab)===i)){
+    if(force)delete data[c.tab];
+    delete errs[c.tab];
+    try{
+      const w=mcp.watchTool('Google Sheets','get_values',{spreadsheetId:SHEET,range:`'${c.tab}'`},ev=>{
+        if(ev.type==='data'){
+          const vals=getValues(ev.result&&(ev.result.payload??ev.result));
+          if(vals){data[c.tab]=vals;delete errs[c.tab]}else errs[c.tab]='資料格式無法辨識';
+          stamp[c.tab]=(ev.cache&&ev.cache.storedAt)||(ev.result&&ev.result.cache&&ev.result.cache.storedAt)||Date.now();
+        }else if(ev.type==='error'){
+          errs[c.tab]=(ev.error&&(ev.error.message||ev.error.code))||'未知錯誤';
+        }
+        render();
+      },force?{forceRefresh:true}:undefined);
+      watches.push(w);
+    }catch(e){errs[c.tab]=e.message||String(e);render()}
+  }
+  render();
+}
+window.claude.use('mcp').then(m=>{
+  if(!m){$('#status').textContent='無法連到 Apps Script，請檢查網路後重新整理。';$('#view').innerHTML='<p class="empty">無法載入資料。</p>';return}
+  mcp=m;load(false);
+});
+}
+
+})(window.__roots["money"]);
 </script>
 </body>
 </html>

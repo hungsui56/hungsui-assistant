@@ -11,11 +11,13 @@
 
 var PASSWORD = '請改成你自己的密碼';
 
-// 只允許讀寫這兩份試算表
+// 只允許碰這三份試算表；Expenditures 只能讀
 var ALLOWED = {
   '17vCb3GsRwnDSfpBCBrAR1Kupgju3eAzYoWoxUU9JEsA': '週期追蹤',
-  '1r5Vrt2QBWzq6QYmvahsUuQSQhgwqZm7qtasXaelwjAI': '貓奴日常'
+  '1r5Vrt2QBWzq6QYmvahsUuQSQhgwqZm7qtasXaelwjAI': '貓奴日常',
+  '1MImIzdLEfCuof5MbAYWc7rMCuHABK11ffbgC6FJg7pc': 'Expenditures'
 };
+var READ_ONLY = { '1MImIzdLEfCuof5MbAYWc7rMCuHABK11ffbgC6FJg7pc': true };
 
 function doGet() {
   return json_({ ok: true, app: 'Hungsui Assistant' });
@@ -30,6 +32,7 @@ function doPost(e) {
     if (req.tool === 'ping') return json_({ ok: true, payload: {} });
     var args = req.args || {};
     if (!ALLOWED[args.spreadsheetId]) return json_({ ok: false, error: 'sheet' });
+    if (READ_ONLY[args.spreadsheetId] && req.tool !== 'get_values') return json_({ ok: false, error: 'read-only' });
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
@@ -45,7 +48,15 @@ function doPost(e) {
 function run_(tool, args) {
   var ss = SpreadsheetApp.openById(args.spreadsheetId);
   if (tool === 'get_values') {
-    var values = ss.getRange(args.range).getDisplayValues();
+    var rg = String(args.range || '');
+    var values;
+    if (rg.indexOf('!') < 0) {
+      var sh = ss.getSheetByName(rg.replace(/^'|'$/g, '').replace(/''/g, "'"));
+      if (!sh) throw new Error('找不到分頁 ' + rg);
+      values = sh.getDataRange().getDisplayValues();
+    } else {
+      values = ss.getRange(rg).getDisplayValues();
+    }
     while (values.length && values[values.length - 1].every(function (c) { return c === ''; })) values.pop();
     return { values: values };
   }
