@@ -11,13 +11,13 @@
 
 var PASSWORD = '請改成你自己的密碼';
 
-// 只允許碰這三份試算表；Expenditures 只能讀
+// 只允許碰這三份試算表；Expenditures 只能讀取和修改非公式的格子
 var ALLOWED = {
   '17vCb3GsRwnDSfpBCBrAR1Kupgju3eAzYoWoxUU9JEsA': '週期追蹤',
   '1r5Vrt2QBWzq6QYmvahsUuQSQhgwqZm7qtasXaelwjAI': '貓奴日常',
   '1MImIzdLEfCuof5MbAYWc7rMCuHABK11ffbgC6FJg7pc': 'Expenditures'
 };
-var READ_ONLY = { '1MImIzdLEfCuof5MbAYWc7rMCuHABK11ffbgC6FJg7pc': true };
+var LIMITED = { '1MImIzdLEfCuof5MbAYWc7rMCuHABK11ffbgC6FJg7pc': true };
 
 function doGet() {
   return json_({ ok: true, app: 'Hungsui Assistant' });
@@ -32,7 +32,7 @@ function doPost(e) {
     if (req.tool === 'ping') return json_({ ok: true, payload: {} });
     var args = req.args || {};
     if (!ALLOWED[args.spreadsheetId]) return json_({ ok: false, error: 'sheet' });
-    if (READ_ONLY[args.spreadsheetId] && req.tool !== 'get_values') return json_({ ok: false, error: 'read-only' });
+    if (LIMITED[args.spreadsheetId] && req.tool !== 'get_values' && req.tool !== 'update_values') return json_({ ok: false, error: 'read-only' });
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
@@ -49,24 +49,30 @@ function run_(tool, args) {
   var ss = SpreadsheetApp.openById(args.spreadsheetId);
   if (tool === 'get_values') {
     var rg = String(args.range || '');
-    var values;
+    var range;
     if (rg.indexOf('!') < 0) {
       var sh = ss.getSheetByName(rg.replace(/^'|'$/g, '').replace(/''/g, "'"));
       if (!sh) throw new Error('找不到分頁 ' + rg);
-      values = sh.getDataRange().getDisplayValues();
+      range = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), Math.max(sh.getLastColumn(), 1));
     } else {
-      values = ss.getRange(rg).getDisplayValues();
+      range = ss.getRange(rg);
     }
+    var values = range.getDisplayValues();
     while (values.length && values[values.length - 1].every(function (c) { return c === ''; })) values.pop();
-    return { values: values };
+    var out = { values: values };
+    if (args.withFormulas) out.formulas = range.getFormulas().slice(0, values.length);
+    return out;
   }
   if (tool === 'update_values') {
     var rows = args.values || [];
     if (!rows.length) return {};
     var w = rows.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
     rows = rows.map(function (r) { r = r.slice(); while (r.length < w) r.push(''); return r; });
-    var start = ss.getRange(args.range);
-    start.offset(0, 0, rows.length, w).setValues(rows);
+    var target = ss.getRange(args.range).offset(0, 0, rows.length, w);
+    if (LIMITED[args.spreadsheetId] && target.getFormulas().some(function (r) { return r.some(function (f) { return f; }); })) {
+      throw new Error('這格是公式，不能從 app 修改');
+    }
+    target.setValues(rows);
     return {};
   }
   if (tool === 'batch_clear_values') {

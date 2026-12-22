@@ -605,7 +605,13 @@ td.neg{color:var(--neg)}
 tr.total td{font-weight:700;border-top:1.5px solid var(--ink);border-bottom:0}
 td:first-child{position:sticky;inset-inline-start:0;background:var(--bg)}
 .empty{color:var(--mute);padding:24px 0}
-#reload{font:inherit;font-size:14px;border:1px solid var(--mute);background:transparent;color:var(--ink);border-radius:6px;padding:4px 10px;margin-inline-start:8px;cursor:pointer;min-height:32px}
+#reload,#edit{font:inherit;font-size:14px;border:1px solid var(--mute);background:transparent;color:var(--ink);border-radius:6px;padding:4px 10px;margin-inline-start:8px;cursor:pointer;min-height:32px}
+#edit[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#181818;font-weight:700}
+.editing td[contenteditable]{outline:1px dashed var(--acc);outline-offset:-3px;cursor:text}
+.editing td[contenteditable]:focus{outline:2px solid var(--acc);background:var(--plane)}
+.editing td.f{opacity:.55}
+td.saving{opacity:.5}td.saved{box-shadow:inset 0 0 0 2px var(--acc)}
+#hint{color:var(--acc);font-size:14px;margin:0 0 16px}
 @media(max-width:600px){table{font-size:13px}nav button{padding:10px 14px}}
 
 /* 黑金主題 */
@@ -1633,6 +1639,10 @@ const isNum=s=>/^-?[\d,]+(\.\d+)?$/.test(String(s).trim())&&/\d/.test(s);
 const fmt=s=>{const v=Number(String(s).replace(/,/g,''));return isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:2}):s};
 const TOT=/^(total|總計|合計|結案)$/i;
 const blank=v=>String(v??'').trim()==='';
+let editing=false;const form={};
+const mk=(v,r,c)=>{const o=new String(v??'');o._r=r;o._c=c;return o};
+function wrap(vals,f){const w=Math.max(0,...vals.map(r=>(r||[]).length));return vals.map((row,r)=>[...Array(w)].map((_,c)=>{const o=mk((row||[])[c],r,c);o._f=!!(f&&f[r]&&f[r][c]);return o}))}
+const colA=n=>{let s='';n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26}return s};
 
 function getValues(p){
   if(!p)return null;
@@ -1689,7 +1699,10 @@ function table(g){
 
   const cols=g.head?g.head.length:Math.max(...g.rows.map(r=>r.length));
   const numCol=[...Array(cols)].map((_,i)=>g.rows.some(r=>isNum(r[i])));
-  const cell=(c,i)=>{const n=isNum(c);return`<td class="${n||numCol[i]?'n':''}${n&&String(c).trim().startsWith('-')?' neg':''}">${esc(n?fmt(c):c)}</td>`};
+  const cell=(c,i)=>{const n=isNum(c),at=c&&c._r!=null;
+    const ed=editing&&at&&!c._f?` contenteditable="true" data-r="${c._r}" data-c="${c._c}"`:'';
+    const tip=editing&&at&&c._f?' title="這格是公式，請到試算表修改"':'';
+    return`<td class="${n||numCol[i]?'n':''}${n&&String(c).trim().startsWith('-')?' neg':''}${at&&c._f?' f':''}"${ed}${tip}>${esc(n?fmt(c):c)}</td>`};
   const th=g.head?`<thead><tr>${g.head.map((c,i)=>`<th class="${numCol[i]?'n':''}">${esc(c)}</th>`).join('')}</tr></thead>`:'';
   const body=g.rows.map(r=>`<tr class="${r.slice(0,2).some(c=>TOT.test(String(c).trim()))?'total':''}">${[...Array(cols)].map((_,i)=>cell(r[i]??'',i)).join('')}</tr>`).join('');
   return`<section class="${cols>6?'wide':''}">${g.title?`<h2>${esc(g.title)}</h2>`:''}<div class="scroll"><table>${th}<tbody>${body}</tbody></table></div></section>`;
@@ -1707,12 +1720,14 @@ function spendYears(rows){
   return ys.map((x,k)=>({y:x.y,rows:rows.slice(x.i,k+1<ys.length?ys[k+1].i:rows.length)}));
 }
 
-function render(){
+function render(){renderInner();if(editing&&data[CATS.find(c=>c.id===cur).tab]){const v=$('#view');v.insertAdjacentHTML('afterbegin','<p id="hint">編輯模式：點虛線框的格子直接改，按 Enter 或點別處就會存回試算表。淡色的格子是公式，會自動重算。</p>')}}
+function renderInner(){
   $('#tabs').innerHTML=CATS.map(c=>`<button role="tab" id="t-${c.id}" aria-selected="${c.id===cur}" data-c="${c.id}">${c.name}</button>`).join('');
   const cat=CATS.find(c=>c.id===cur),rows=data[cat.tab],v=$('#view');
   const st=stamp[cat.tab];
   $('#status').innerHTML=errs[cat.tab]?`讀取失敗：${esc(errs[cat.tab])} <button id="reload">重新整理</button>`:
-    rows?`資料來源：Google 試算表「Expenditures」・${st?'更新於 '+esc(new Date(st).toLocaleString('zh-TW',{hour12:false})):'即時'} <button id="reload">重新整理</button>`:'正在讀取 Google 試算表…';
+    rows?`資料來源：Google 試算表「Expenditures」・${st?'更新於 '+esc(new Date(st).toLocaleString('zh-TW',{hour12:false})):'即時'} <button id="reload">重新整理</button><button id="edit" aria-pressed="${editing}">${editing?'完成編輯':'編輯'}</button>`:'正在讀取 Google 試算表…';
+  $('#view').classList.toggle('editing',editing);
   if(!rows){v.innerHTML=`<p class="empty">${errs[cat.tab]?'無法讀取這個分類。':'載入中…'}</p>`;return}
   if(cur==='spend'){
     const ys=spendYears(rows);
@@ -1745,6 +1760,7 @@ root.addEventListener('click',e=>{
   const t=e.target.closest('[data-c]');if(t){cur=t.dataset.c;try{localStorage.setItem('expCat',cur)}catch(e){}render();return}
   const y=e.target.closest('[data-y]');if(y){year=y.dataset.y;try{localStorage.setItem('expYear',year)}catch(e){}render();return}
   if(e.target.id==='reload')load(true);
+  if(e.target.id==='edit'){editing=!editing;render()}
 });
 render();
 
@@ -1756,10 +1772,11 @@ async function load(force){
     if(force)delete data[c.tab];
     delete errs[c.tab];
     try{
-      const w=mcp.watchTool('Google Sheets','get_values',{spreadsheetId:SHEET,range:`'${c.tab}'`},ev=>{
+      const w=mcp.watchTool('Google Sheets','get_values',{spreadsheetId:SHEET,range:`'${c.tab}'`,withFormulas:true},ev=>{
         if(ev.type==='data'){
           const vals=getValues(ev.result&&(ev.result.payload??ev.result));
-          if(vals){data[c.tab]=vals;delete errs[c.tab]}else errs[c.tab]='資料格式無法辨識';
+          const pl=ev.result&&(ev.result.payload??ev.result);
+          if(vals){data[c.tab]=wrap(vals,pl&&pl.formulas);delete errs[c.tab]}else errs[c.tab]='資料格式無法辨識';
           stamp[c.tab]=(ev.cache&&ev.cache.storedAt)||(ev.result&&ev.result.cache&&ev.result.cache.storedAt)||Date.now();
         }else if(ev.type==='error'){
           errs[c.tab]=(ev.error&&(ev.error.message||ev.error.code))||'未知錯誤';
@@ -1771,6 +1788,29 @@ async function load(force){
   }
   render();
 }
+async function refreshTab(tab){
+  const r=await mcp.callTool('Google Sheets','get_values',{spreadsheetId:SHEET,range:`'${tab}'`,withFormulas:true});
+  const p=r&&r.payload;const vals=getValues(p);if(vals){data[tab]=wrap(vals,p.formulas);stamp[tab]=Date.now()}
+}
+async function save(td){
+  const tab=CATS.find(c=>c.id===cur).tab;
+  const old=td.dataset.old??'',txt=td.textContent.trim();
+  if(txt===old.trim())return;
+  const num=/^-?[\d,]+(\.\d+)?$/.test(txt)&&/\d/.test(txt);
+  const val=txt===''?'':num?Number(txt.replace(/,/g,'')):txt;
+  const a1=colA(+td.dataset.c)+(+td.dataset.r+1);
+  td.classList.add('saving');
+  try{
+    await mcp.callTool('Google Sheets','update_values',{spreadsheetId:SHEET,range:`'${tab}'!${a1}`,values:[[val]]});
+    await refreshTab(tab);render();
+    const n=$(`td[data-r="${td.dataset.r}"][data-c="${td.dataset.c}"]`);if(n){n.classList.add('saved');setTimeout(()=>n.classList.remove('saved'),1500)}
+  }catch(e){td.classList.remove('saving');td.textContent=old;$('#status').insertAdjacentText('beforeend','　儲存失敗：'+(e.message||e))}
+}
+root.addEventListener('focusin',e=>{const td=e.target.closest('td[contenteditable]');if(td&&td.dataset.old==null)td.dataset.old=td.textContent});
+root.addEventListener('focusout',e=>{const td=e.target.closest('td[contenteditable]');if(td)save(td)});
+root.addEventListener('keydown',e=>{const td=e.target.closest('td[contenteditable]');if(!td)return;
+  if(e.key==='Enter'){e.preventDefault();td.blur()}
+  if(e.key==='Escape'){td.textContent=td.dataset.old??td.textContent;td.blur()}});
 window.claude.use('mcp').then(m=>{
   if(!m){$('#status').textContent='無法連到 Apps Script，請檢查網路後重新整理。';$('#view').innerHTML='<p class="empty">無法載入資料。</p>';return}
   mcp=m;load(false);
