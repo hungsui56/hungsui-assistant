@@ -1700,7 +1700,7 @@ function table(g){
   const cols=g.head?g.head.length:Math.max(...g.rows.map(r=>r.length));
   const numCol=[...Array(cols)].map((_,i)=>g.rows.some(r=>isNum(r[i])));
   const cell=(c,i)=>{const n=isNum(c),at=c&&c._r!=null;
-    const ed=editing&&at&&!c._f?` contenteditable="true" data-r="${c._r}" data-c="${c._c}"`:'';
+    const ed=editing&&at&&!c._f?` contenteditable="true" data-row="${c._r}" data-col="${c._c}"`:'';
     const tip=editing&&at&&c._f?' title="這格是公式，請到試算表修改"':'';
     return`<td class="${n||numCol[i]?'n':''}${n&&String(c).trim().startsWith('-')?' neg':''}${at&&c._f?' f':''}"${ed}${tip}>${esc(n?fmt(c):c)}</td>`};
   const th=g.head?`<thead><tr>${g.head.map((c,i)=>`<th class="${numCol[i]?'n':''}">${esc(c)}</th>`).join('')}</tr></thead>`:'';
@@ -1757,8 +1757,8 @@ function renderInner(){
 }
 
 root.addEventListener('click',e=>{
-  const t=e.target.closest('[data-c]');if(t){cur=t.dataset.c;try{localStorage.setItem('expCat',cur)}catch(e){}render();return}
-  const y=e.target.closest('[data-y]');if(y){year=y.dataset.y;try{localStorage.setItem('expYear',year)}catch(e){}render();return}
+  const t=e.target.closest('button[data-c]');if(t){cur=t.dataset.c;try{localStorage.setItem('expCat',cur)}catch(e){}render();return}
+  const y=e.target.closest('button[data-y]');if(y){year=y.dataset.y;try{localStorage.setItem('expYear',year)}catch(e){}render();return}
   if(e.target.id==='reload')load(true);
   if(e.target.id==='edit'){editing=!editing;render()}
 });
@@ -1798,12 +1798,12 @@ async function save(td){
   if(txt===old.trim())return;
   const num=/^-?[\d,]+(\.\d+)?$/.test(txt)&&/\d/.test(txt);
   const val=txt===''?'':num?Number(txt.replace(/,/g,'')):txt;
-  const a1=colA(+td.dataset.c)+(+td.dataset.r+1);
+  const a1=colA(+td.dataset.col)+(+td.dataset.row+1);
   td.classList.add('saving');
   try{
     await mcp.callTool('Google Sheets','update_values',{spreadsheetId:SHEET,range:`'${tab}'!${a1}`,values:[[val]]});
     await refreshTab(tab);render();
-    const n=$(`td[data-r="${td.dataset.r}"][data-c="${td.dataset.c}"]`);if(n){n.classList.add('saved');setTimeout(()=>n.classList.remove('saved'),1500)}
+    const n=$(`td[data-row="${td.dataset.row}"][data-col="${td.dataset.col}"]`);if(n){n.classList.add('saved');setTimeout(()=>n.classList.remove('saved'),1500)}
   }catch(e){td.classList.remove('saving');td.textContent=old;$('#status').insertAdjacentText('beforeend','　儲存失敗：'+(e.message||e))}
 }
 root.addEventListener('focusin',e=>{const td=e.target.closest('td[contenteditable]');if(td&&td.dataset.old==null)td.dataset.old=td.textContent});
