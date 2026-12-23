@@ -11,7 +11,7 @@
 
 var PASSWORD = '請改成你自己的密碼';
 
-// 只允許碰這三份試算表；Expenditures 只能讀取和修改非公式的格子
+// 只允許碰這三份試算表；Expenditures 只能讀取、修改非公式的格子、新增一行
 var ALLOWED = {
   '17vCb3GsRwnDSfpBCBrAR1Kupgju3eAzYoWoxUU9JEsA': '週期追蹤',
   '1r5Vrt2QBWzq6QYmvahsUuQSQhgwqZm7qtasXaelwjAI': '貓奴日常',
@@ -32,7 +32,7 @@ function doPost(e) {
     if (req.tool === 'ping') return json_({ ok: true, payload: {} });
     var args = req.args || {};
     if (!ALLOWED[args.spreadsheetId]) return json_({ ok: false, error: 'sheet' });
-    if (LIMITED[args.spreadsheetId] && req.tool !== 'get_values' && req.tool !== 'update_values') return json_({ ok: false, error: 'read-only' });
+    if (LIMITED[args.spreadsheetId] && req.tool !== 'get_values' && req.tool !== 'update_values' && req.tool !== 'insert_row') return json_({ ok: false, error: 'read-only' });
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
@@ -89,6 +89,40 @@ function run_(tool, args) {
         }
       }
     });
+    return {};
+  }
+  if (tool === 'insert_row') {
+    // 在 args.row（從 1 起算）前面插入一整列，複製上一列的格式和這張表的公式，並讓合計公式涵蓋新的一列
+    var sh2 = ss.getSheetByName(args.sheet);
+    if (!sh2) throw new Error('找不到分頁 ' + args.sheet);
+    var row = Math.floor(args.row), c0 = Math.floor(args.c0), c1 = Math.floor(args.c1);
+    if (!(row >= 2 && c0 >= 1 && c1 >= c0)) throw new Error('位置不正確');
+    sh2.insertRowBefore(row);
+    var lastCol = sh2.getMaxColumns();
+    sh2.getRange(row - 1, 1, 1, lastCol).copyTo(sh2.getRange(row, 1, 1, lastCol), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+    var w2 = c1 - c0 + 1;
+    var src = sh2.getRange(row - 1, c0, 1, w2).getFormulasR1C1()[0];
+    var dst = sh2.getRange(row, c0, 1, w2);
+    var cur = dst.getFormulasR1C1()[0];
+    var changed = false;
+    for (var i = 0; i < w2; i++) { if (src[i]) { cur[i] = src[i]; changed = true; } }
+    if (changed) {
+      for (var j = 0; j < w2; j++) {
+        if (cur[j]) dst.getCell(1, j + 1).setFormulaR1C1(cur[j]);
+      }
+    }
+    if (args.totalRow) {
+      var tr = Math.floor(args.totalRow) + 1; // 插入後合計列往下移一列
+      var tRange = sh2.getRange(tr, c0, 1, w2);
+      var tf = tRange.getFormulas()[0];
+      for (var k = 0; k < w2; k++) {
+        if (!tf[k]) continue;
+        var nf = tf[k].replace(/(\$?[A-Z]+\$?)(\d+):(\$?[A-Z]+\$?)(\d+)/g, function (m, a, r1, b, r2) {
+          return (+r2 === row - 1) ? a + r1 + ':' + b + row : m;
+        });
+        if (nf !== tf[k]) tRange.getCell(1, k + 1).setFormula(nf);
+      }
+    }
     return {};
   }
   throw new Error('unknown tool: ' + tool);

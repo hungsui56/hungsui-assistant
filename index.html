@@ -648,6 +648,8 @@ td:first-child{position:sticky;inset-inline-start:0;background:var(--bg)}
 .editing td.f{opacity:.55}
 td.saving{opacity:.5}td.saved{box-shadow:inset 0 0 0 2px var(--acc)}
 #hint{color:var(--acc);font-size:14px;margin:0 0 16px}
+.addrow{margin-top:8px;font:inherit;font-size:14px;min-height:40px;padding:0 14px;border:1px dashed var(--acc);background:transparent;color:var(--acc);border-radius:8px;cursor:pointer}
+.addrow:disabled{opacity:.5}
 @media(max-width:600px){table{font-size:13px}nav button{padding:10px 14px}}
 
 /* 黑金主題 */
@@ -1675,7 +1677,9 @@ const isNum=s=>/^-?[\d,]+(\.\d+)?$/.test(String(s).trim())&&/\d/.test(s);
 const fmt=s=>{const v=Number(String(s).replace(/,/g,''));return isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:2}):s};
 const TOT=/^(total|總計|合計|結案)$/i;
 const blank=v=>String(v??'').trim()==='';
-let editing=false;const form={};
+let editing=false;const form={};let pend=[];
+const rowOf=x=>{for(const c of x)if(c&&c._r!=null)return c._r;return null};
+const isPend=(x,a,b)=>{const r=rowOf(x);return r!=null&&pend.some(p=>p.r===r&&p.c0<b&&p.c1>=a)};
 const mk=(v,r,c)=>{const o=new String(v??'');o._r=r;o._c=c;return o};
 function wrap(vals,f){const w=Math.max(0,...vals.map(r=>(r||[]).length));return vals.map((row,r)=>[...Array(w)].map((_,c)=>{const o=mk((row||[])[c],r,c);o._f=!!(f&&f[r]&&f[r][c]);return o}))}
 const colA=n=>{let s='';n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26}return s};
@@ -1692,10 +1696,10 @@ function getValues(p){
 
 // split a block of rows into tables separated by fully empty columns
 function groups(rows){
-  rows=rows.filter(r=>r&&r.some(c=>!blank(c)));
+  rows=rows.filter(r=>r&&(r.some(c=>!blank(c))||isPend(r,0,1e9)));
   if(!rows.length)return[];
   const w=Math.max(...rows.map(r=>r.length));
-  const used=[...Array(w)].map((_,i)=>rows.some(r=>!blank(r[i])));
+  const used=[...Array(w)].map((_,i)=>rows.some(r=>!blank(r[i])||(r[i]&&pend.some(p=>p.r===r[i]._r&&i>=p.c0&&i<=p.c1))));
   const out=[];let s=null;
   for(let i=0;i<=w;i++){
     if(i<w&&used[i]){if(s===null)s=i}
@@ -1704,14 +1708,14 @@ function groups(rows){
   return out.filter(Boolean);
 }
 function cut(rows,a,b){
-  let r=rows.map(x=>[...Array(b-a)].map((_,i)=>x[a+i]??'')).filter(x=>x.some(c=>!blank(c)));
+  let r=rows.map(x=>[...Array(b-a)].map((_,i)=>x[a+i]??mk('',rowOf(x),a+i))).filter(x=>x.some(c=>!blank(c))||isPend(x,0,1e9)&&pend.some(p=>p.r===rowOf(x)&&p.c0<b&&p.c1>=a));
   if(!r.length)return null;
   let title='';
   if(r[0].filter(c=>!blank(c)).length===1&&r.length>1){title=r[0].find(c=>!blank(c));r.shift()}
   let head=null;
   if(r.length>1&&blank(r[0][0])&&r[0].slice(1).some(c=>!blank(c))&&!r[0].slice(1).every(c=>blank(c)||isNum(c)))head=r.shift();
   const last=r[r.length-1];
-  if(r.length>1&&blank(last[0])&&last.slice(1).every(c=>blank(c)||isNum(c)))r[r.length-1]=['合計',...last.slice(1)];
+  if(r.length>1&&blank(last[0])&&last.some(c=>!blank(c))&&last.slice(1).every(c=>blank(c)||isNum(c)))r[r.length-1]=['合計',...last.slice(1)];
   return{title,head,rows:r};
 }
 function totalOf(g){
@@ -1731,6 +1735,14 @@ function ledger(g){
     return[`${m[1]}.${m[2]}.${m[3]}`,item||'付款',r[1]??''];
   })};
 }
+function addBtn(g){
+  const cells=g.rows.flat().concat(g.head||[]).filter(c=>c&&c._r!=null);if(!cells.length)return'';
+  const c0=Math.min(...cells.map(c=>c._c)),c1=Math.max(...cells.map(c=>c._c));
+  const rs=g.rows.map(rowOf).filter(r=>r!=null);const last=Math.max(...rs);
+  const tot=g.rows.find(r=>r.slice(0,2).some(c=>TOT.test(String(c).trim())));const tr=tot?rowOf(tot):null;
+  const at=tr!=null&&tr===last?tr:last+1;
+  return`<button class="addrow" type="button" data-at="${at}" data-c0="${c0}" data-c1="${c1}" data-tr="${tr!=null&&tr===last?tr:''}">＋ 新增一行</button>`;
+}
 function table(g){
 
   const cols=g.head?g.head.length:Math.max(...g.rows.map(r=>r.length));
@@ -1741,7 +1753,7 @@ function table(g){
     return`<td class="${n||numCol[i]?'n':''}${n&&String(c).trim().startsWith('-')?' neg':''}${at&&c._f?' f':''}"${ed}${tip}>${esc(n?fmt(c):c)}</td>`};
   const th=g.head?`<thead><tr>${g.head.map((c,i)=>`<th class="${numCol[i]?'n':''}">${esc(c)}</th>`).join('')}</tr></thead>`:'';
   const body=g.rows.map(r=>`<tr class="${r.slice(0,2).some(c=>TOT.test(String(c).trim()))?'total':''}">${[...Array(cols)].map((_,i)=>cell(r[i]??'',i)).join('')}</tr>`).join('');
-  return`<section class="${cols>6?'wide':''}">${g.title?`<h2>${esc(g.title)}</h2>`:''}<div class="scroll"><table>${th}<tbody>${body}</tbody></table></div></section>`;
+  return`<section class="${cols>6?'wide':''}">${g.title?`<h2>${esc(g.title)}</h2>`:''}<div class="scroll"><table>${th}<tbody>${body}</tbody></table></div>${editing?addBtn(g):''}</section>`;
 }
 function figs(gs,inSum=()=>true){
   const f=gs.map(g=>({t:g.title||'',o:totalOf(g)})).filter(x=>x.o&&x.t).map(x=>({t:x.t+' '+(/^total$/i.test(x.o.l)?'總計':x.o.l),v:x.o.v}));
@@ -1756,7 +1768,7 @@ function spendYears(rows){
   return ys.map((x,k)=>({y:x.y,rows:rows.slice(x.i,k+1<ys.length?ys[k+1].i:rows.length)}));
 }
 
-function render(){renderInner();if(editing&&data[CATS.find(c=>c.id===cur).tab]){const v=$('#view');v.insertAdjacentHTML('afterbegin','<p id="hint">編輯模式：點虛線框的格子直接改，按 Enter 或點別處就會存回試算表。淡色的格子是公式，會自動重算。</p>')}}
+function render(){renderInner();if(editing&&data[CATS.find(c=>c.id===cur).tab]){const v=$('#view');v.insertAdjacentHTML('afterbegin','<p id="hint">編輯模式：點虛線框的格子直接改，按 Enter 或點別處就會存回試算表。每張表下面的「＋ 新增一行」會在 Total 上面加一行。淡色的格子是公式，會自動重算。</p>')}}
 function renderInner(){
   $('#tabs').innerHTML=CATS.map(c=>`<button role="tab" id="t-${c.id}" aria-selected="${c.id===cur}" data-c="${c.id}">${c.name}</button>`).join('');
   const cat=CATS.find(c=>c.id===cur),rows=data[cat.tab],v=$('#view');
@@ -1796,7 +1808,8 @@ root.addEventListener('click',e=>{
   const t=e.target.closest('button[data-c]');if(t){cur=t.dataset.c;try{localStorage.setItem('expCat',cur)}catch(e){}render();return}
   const y=e.target.closest('button[data-y]');if(y){year=y.dataset.y;try{localStorage.setItem('expYear',year)}catch(e){}render();return}
   if(e.target.id==='reload')load(true);
-  if(e.target.id==='edit'){editing=!editing;render()}
+  if(e.target.id==='edit'){editing=!editing;if(!editing)pend=[];render()}
+  const ab=e.target.closest('.addrow');if(ab)addRow(ab);
 });
 render();
 
@@ -1827,6 +1840,17 @@ async function load(force){
 async function refreshTab(tab){
   const r=await mcp.callTool('Google Sheets','get_values',{spreadsheetId:SHEET,range:`'${tab}'`,withFormulas:true});
   const p=r&&r.payload;const vals=getValues(p);if(vals){data[tab]=wrap(vals,p.formulas);stamp[tab]=Date.now()}
+}
+async function addRow(btn){
+  const tab=CATS.find(c=>c.id===cur).tab;
+  const at=+btn.dataset.at,c0=+btn.dataset.c0,c1=+btn.dataset.c1,tr=btn.dataset.tr===''?null:+btn.dataset.tr;
+  btn.disabled=true;btn.textContent='新增中…';
+  try{
+    await mcp.callTool('Google Sheets','insert_row',{spreadsheetId:SHEET,sheet:tab,row:at+1,c0:c0+1,c1:c1+1,totalRow:tr==null?0:tr+1});
+    pend=pend.map(p=>p.r>=at?{...p,r:p.r+1}:p);pend.push({r:at,c0,c1});
+    await refreshTab(tab);render();
+    const n=$(`td[data-row="${at}"][contenteditable]`);if(n)n.focus();
+  }catch(e){btn.disabled=false;btn.textContent='＋ 新增一行';$('#status').insertAdjacentText('beforeend','　新增失敗：'+(e.message||e))}
 }
 async function save(td){
   const tab=CATS.find(c=>c.id===cur).tab;
