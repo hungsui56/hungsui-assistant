@@ -33,6 +33,8 @@ function doPost(e) {
     var args = req.args || {};
     if (!ALLOWED[args.spreadsheetId]) return json_({ ok: false, error: 'sheet' });
     if (LIMITED[args.spreadsheetId] && req.tool !== 'get_values' && req.tool !== 'update_values' && req.tool !== 'insert_row') return json_({ ok: false, error: 'read-only' });
+    // 讀取不用排隊，可以同時進行；只有寫入才上鎖
+    if (req.tool === 'get_values') return json_({ ok: true, payload: run_(req.tool, args) });
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {

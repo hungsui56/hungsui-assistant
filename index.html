@@ -708,20 +708,56 @@ td.saving{opacity:.5}td.saved{box-shadow:inset 0 0 0 2px var(--acc)}
   else if (key) readyResolve();
   else ask('請輸入密碼');
 
+  // 讀取快取：每個範圍第一次讀時先拿上次存在手機裡的資料馬上顯示，同時在背景向試算表要最新資料
+  var CK = 'hsa-c:', seen = {}, recent = {};
+  function ckey(tool, args) { return CK + JSON.stringify([tool, args]); }
+  function getCache(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function setCache(k, p) { try { localStorage.setItem(k, JSON.stringify(p)); } catch (e) {} }
+  function net(tool, args) {
+    return post(tool, args, key).then(function (r) {
+      if (r && r.ok) return r.payload || {};
+      if (r && r.error === 'auth') {
+        Object.keys(localStorage).forEach(function (x) { if (x.indexOf(CK) === 0) localStorage.removeItem(x); });
+        localStorage.removeItem(KEY_NAME); location.reload();
+      }
+      throw new Error((r && r.error) || '讀寫失敗');
+    });
+  }
+  function fetchRead(k, tool, args) {
+    var p = net(tool, args);
+    recent[k] = { t: Date.now(), p: p, sid: args && args.spreadsheetId };
+    p.then(function (v) { setCache(k, v); }, function () { delete recent[k]; });
+    return p;
+  }
+  function dropRecent(sid) { Object.keys(recent).forEach(function (k) { if (recent[k].sid === sid) delete recent[k]; }); }
+  function read(tool, args, onFresh) {
+    var k = ckey(tool, args), c = seen[k] ? null : getCache(k);
+    seen[k] = 1;
+    if (c) {
+      fetchRead(k, tool, args).then(function (v) {
+        if (JSON.stringify(v) !== JSON.stringify(c)) onFresh(v);
+      }, function () {});
+      return Promise.resolve(c);
+    }
+    var r = recent[k];
+    if (r && Date.now() - r.t < 5000) return r.p;
+    return fetchRead(k, tool, args);
+  }
   var mcp = {
     watchTool: function (server, tool, args, cb) {
       var off = false;
-      mcp.callTool(server, tool, args).then(function (r) {
-        if (!off) cb({ type: 'data', result: r, cache: { storedAt: Date.now() } });
-      }, function (e) { if (!off) cb({ type: 'error', error: { message: e.message || String(e) } }); });
+      function ok(v) { if (!off) cb({ type: 'data', result: { payload: v }, cache: { storedAt: Date.now() } }); }
+      read(tool, args, ok).then(ok, function (e) { if (!off) cb({ type: 'error', error: { message: e.message || String(e) } }); });
       return { unsubscribe: function () { off = true; } };
     },
     callTool: function (server, tool, args) {
-      return post(tool, args, key).then(function (r) {
-        if (r && r.ok) return { payload: r.payload || {} };
-        if (r && r.error === 'auth') { localStorage.removeItem(KEY_NAME); location.reload(); }
-        throw new Error((r && r.error) || '讀寫失敗');
-      });
+      if (tool === 'get_values') {
+        return read(tool, args, function () {
+          window.dispatchEvent(new CustomEvent('hsa-fresh', { detail: { sid: args && args.spreadsheetId } }));
+        }).then(function (v) { return { payload: v }; });
+      }
+      dropRecent(args && args.spreadsheetId);
+      return net(tool, args).then(function (v) { dropRecent(args && args.spreadsheetId); return { payload: v }; });
     }
   };
   window.claude = { use: function () { return ready.then(function () { return mcp; }); } };
@@ -1202,6 +1238,7 @@ function App(store, opts) {
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) { if (store && store.refresh && !state.busy) store.refresh(); render(); }
   });
+  window.addEventListener('hsa-fresh', function (e) { if (e.detail.sid === CY_SID && store && store.refresh && !state.busy) store.refresh(); });
   if (store) store.start(onData, function () { if (!state.loaded) { state.failed = true; render(); } });
 }
 
@@ -1655,6 +1692,7 @@ function p2(n) { return n < 10 ? '0' + n : '' + n; }
       state.unavailable = true; renderAll();
     });
     document.addEventListener('visibilitychange', function () { if (!document.hidden && !state.busy) db.refresh().catch(function () {}); });
+    window.addEventListener('hsa-fresh', function (e) { if (e.detail.sid === CAT_SID && !state.busy) db.refresh().catch(function () {}); });
   })();
 })();
 
@@ -1933,6 +1971,7 @@ window.claude.use('mcp').then(m=>{
   window.claude.use('mcp').then(function(m){
     mcp=m; load().catch(function(e){status('讀不到待辦：'+(e.message||e))});
     document.addEventListener('visibilitychange',function(){if(!document.hidden)busy.then(load).catch(function(){})});
+    window.addEventListener('hsa-fresh',function(e){if(e.detail.sid===SID)busy.then(load).catch(function(){})});
   });
 })(window.__roots["todo"]);
 </script>
