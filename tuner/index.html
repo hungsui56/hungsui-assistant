@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>吉他調音器</title>
+<meta name="claude:search" content="A guitar tuner in Traditional Chinese. Turn on the microphone, pluck a string, and the dial shows which string it is and how many cents flat or sharp; the panel turns gold when in tune. Has standard, Drop D, DADGAD, open and ukulele tunings, a chromatic mode, reference tones and adjustable A4. Black and gold, with a drawn guitar headstock.">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="調音器">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{--ink:#f3ead6;--muted:#b3a994;--gold:#f4cd6a;--line:#3a3429;--panel:#15130f;--off:#ff8a66}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;color-scheme:dark;background:#000;color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit;min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer;touch-action:manipulation}
+select{padding:0 10px;width:100%}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+main{max-width:980px;margin:auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:grid;gap:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:21px;line-height:1.2;margin:0}
+#mic{padding:0 18px;font-weight:700;background:var(--gold);border-color:var(--gold);color:#000}
+#mic.on{background:transparent;color:var(--ink);border-color:var(--ink)}
+#dial{background:var(--panel);border-radius:22px;padding:16px 16px 18px;text-align:center;transition:background .15s,color .15s}
+#dial svg{display:block;width:100%;max-width:400px;margin:auto}
+#read{margin-top:-27%;position:relative}
+@media(min-width:432px){#read{margin-top:-112px}}
+#note{font:700 92px/1 "Josefin Sans","Noto Sans TC",sans-serif;height:92px}
+#note small{font-size:32px;margin-left:2px}
+#num{font-variant-numeric:tabular-nums;color:var(--muted);min-height:24px}
+#say{font-size:21px;font-weight:700;margin-top:4px;min-height:32px}
+.tick{stroke:var(--muted);stroke-width:2}.big{stroke-width:3;stroke:var(--ink)}
+.zone{stroke:var(--gold);stroke-width:12;fill:none}
+#dial text{fill:var(--muted);font-size:13px}
+#needle{transform-origin:160px 170px;transition:transform .12s linear,opacity .3s;stroke:var(--off);stroke-width:6;stroke-linecap:round}
+#dial.ok{background:var(--gold);color:#000}
+#dial.ok #num,#dial.ok text{color:#2b2105;fill:#2b2105}
+#dial.ok .tick,#dial.ok .zone,#dial.ok #needle{stroke:#000}
+#head{position:relative;width:100%;max-width:330px;margin:auto;aspect-ratio:320/300}
+#head svg{position:absolute;inset:0;width:100%;height:100%}
+.st{stroke:#cbbf9f;fill:none}.st.act{stroke:var(--gold);filter:none;stroke-width:4}
+.peg{width:58px;height:58px;border-radius:50%;padding:0;font:700 24px/1 "Josefin Sans","Noto Sans TC",sans-serif;display:grid;place-content:center;border-width:2px}
+#head .peg{position:absolute;transform:translate(-50%,-50%)}
+.peg small{display:block;font:500 13px/1.1 "Noto Sans TC",sans-serif;color:var(--muted)}
+.peg.act{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
+.peg.ok{background:var(--gold);border-color:var(--gold);color:#000}.peg.ok small{color:#2b2105}
+.peg.ok.act{box-shadow:0 0 0 3px #000,0 0 0 6px var(--gold)}
+#chroma{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;justify-items:center;padding:12px 0}
+#ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#auto[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+label,.f{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+label select{font-size:16px;color:var(--ink)}
+.step{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;color:var(--ink);font-size:16px}
+#side{display:grid;gap:14px;align-content:start}
+@media(min-width:760px){main{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px 28px}header{grid-column:1/-1}#dial{padding-block:40px;align-self:start}h1{font-size:26px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>吉他調音器</h1><button id="mic">開始調音</button></header>
+<section id="dial">
+  <svg viewBox="0 0 320 175" aria-hidden="true"><g id="ticks"></g><line id="needle" x1="160" y1="66" x2="160" y2="30" opacity="0"/></svg>
+  <div id="read"><div id="note">–</div><div id="num"></div><div id="say" role="status">按「開始調音」，再彈一條弦</div></div>
+</section>
+<section id="side">
+  <div id="head"></div>
+  <div id="chroma" hidden></div>
+  <div id="ctl">
+    <button id="auto" aria-pressed="true">自動辨識弦</button>
+    <button id="play">聽參考音</button>
+    <label for="tuning">調弦法<select id="tuning"></select></label>
+    <div class="f"><span>標準音 A4</span><div class="step"><button id="down" aria-label="降低標準音">−</button><output id="a4"></output><button id="up" aria-label="提高標準音">＋</button></div></div>
+  </div>
+</section>
+</main>
+<script>
+// YIN 音高偵測：回傳頻率 (Hz)，聽不出音高時回傳 0
+function detectPitch(x, sr) {
+  const n = x.length, max = Math.min(Math.floor(sr / 55), n >> 1), min = Math.floor(sr / 1100), w = n - max;
+  let mean = 0, e = 0;
+  for (let i = 0; i < n; i++) mean += x[i];
+  mean /= n;
+  for (let i = 0; i < n; i++) e += (x[i] - mean) * (x[i] - mean);
+  if (Math.sqrt(e / n) < 0.002) return 0;
+  const d = new Float32Array(max + 1);
+  d[0] = 1;
+  let sum = 0;
+  for (let t = 1; t <= max; t++) {
+    let s = 0;
+    for (let i = 0; i < w; i++) { const v = x[i] - x[i + t]; s += v * v; }
+    sum += s;
+    d[t] = sum ? s * t / sum : 1;
+  }
+  for (let t = Math.max(2, min); t < max; t++) {
+    if (d[t] < 0.15) {
+      while (t + 1 < max && d[t + 1] < d[t]) t++;
+      const a = d[t - 1], b = d[t], c = d[t + 1], k = a - 2 * b + c;
+      return sr / (t + (k > 0 ? (a - c) / (2 * k) : 0));
+    }
+  }
+  return 0;
+}
+</script>
+<script>
+{
+const $ = i => document.getElementById(i);
+const N = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'], BASE = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+// 由最粗的弦排到最細
+const T = {
+  std:['標準 EADGBE','E2 A2 D3 G3 B3 E4'], dropd:['Drop D','D2 A2 D3 G3 B3 E4'],
+  half:['降半音','E♭2 A♭2 D♭3 G♭3 B♭3 E♭4'], full:['降全音','D2 G2 C3 F3 A3 D4'],
+  dadgad:['DADGAD','D2 A2 D3 G3 A3 D4'], openg:['Open G','D2 G2 D3 G3 B3 D4'],
+  opend:['Open D','D2 A2 D3 F♯3 A3 D4'], uke:['烏克麗麗 GCEA','G4 C4 E4 A4'], chroma:['半音模式（任何音）','']
+};
+const parse = s => { const m = s.match(/^(.)([♯♭]?)(\d)$/); return {name:m[1]+m[2], oct:m[3], midi:BASE[m[1]] + (m[2]=='♯') - (m[2]=='♭') + 12*(+m[3]+1)}; };
+let S = {t:'std', a4:440};
+try { const o = JSON.parse(localStorage.getItem('tuner:v1')); if (o && T[o.t] && o.a4 >= 430 && o.a4 <= 450) S = {t:o.t, a4:o.a4}; } catch {}
+const save = () => { try { localStorage.setItem('tuner:v1', JSON.stringify(S)); } catch {} };
+
+let strs = [], tuned = new Set(), auto = true, sel = 0, lit = -1;
+const chroma = () => S.t == 'chroma';
+const hz = m => S.a4 * 2 ** ((m - 69) / 12), toMidi = f => 69 + 12 * Math.log2(f / S.a4);
+
+// 刻度盤：±50 音分 = ±60 度
+let g = '';
+for (let c = -50; c <= 50; c += 5) {
+  const b = c % 25 == 0, a = c * 1.2 * Math.PI / 180, p = r => `${160 + r * Math.sin(a)},${170 - r * Math.cos(a)}`;
+  g += `<path class="tick${b ? ' big' : ''}" d="M${p(b ? 122 : 130)}L${p(140)}"/>`;
+  if (b) { const [x, y] = p(153).split(','); g += `<text x="${x}" y="${+y + 4}" text-anchor="middle">${c > 0 ? '+' : ''}${c}</text>`; }
+}
+const z = 5 * 1.2 * Math.PI / 180, zx = 134 * Math.sin(z), zy = 170 - 134 * Math.cos(z);
+$('ticks').innerHTML = `<path class="zone" d="M${160 - zx},${zy}A134,134 0 0 1 ${160 + zx},${zy}"/>` + g;
+
+const peg = (s, i, sub, pos = '') => `<button class="peg" data-i="${i}" style="${pos}" aria-label="${sub} ${s.name}"><span>${s.name}</span><small>${sub}</small></button>`;
+function build() {
+  strs = chroma() ? N.map((name, i) => ({name, oct:i > 8 ? '3' : '4', midi:i > 8 ? 48 + i : 60 + i})) : T[S.t][1].split(' ').map(parse);
+  tuned.clear(); lit = -1; auto = true; sel = 0; hist = []; resetRun();
+  $('head').hidden = chroma(); $('chroma').hidden = !chroma(); $('auto').disabled = chroma();
+  if (chroma()) $('chroma').innerHTML = strs.map((s, i) => peg(s, i, hz(s.midi).toFixed(0) + ' Hz')).join('');
+  else {
+    const n = strs.length, h = n / 2, gap = h == 3 ? 72 : 100;
+    let lines = '', posts = '', stems = '', pegs = '';
+    strs.forEach((s, i) => {
+      const L = i < h, row = L ? i : n - 1 - i, y = 200 - row * gap, x = L ? 116 : 204, nut = 160 + (i - (n - 1) / 2) * (n == 6 ? 12 : 16);
+      stems += `<rect x="${L ? 40 : 210}" y="${y - 5}" width="70" height="10" fill="#b8923f"/>`;
+      posts += `<circle cx="${x}" cy="${y}" r="11" fill="#8a6b2a"/><circle cx="${x}" cy="${y}" r="7" fill="#f0d692"/>`;
+      lines += `<path class="st" data-i="${i}" stroke-width="${(3.2 - i * 2 / (n - 1)).toFixed(1)}" d="M${x + (L ? 6 : -6)},${y}L${nut},262V300"/>`;
+      pegs += peg(s, i, `${n - i} 弦`, `left:${L ? 11 : 89}%;top:${y / 3}%`);
+    });
+    $('head').innerHTML = `<svg viewBox="0 0 320 300" aria-hidden="true"><defs><linearGradient id="w"><stop stop-color="#6b3f22"/><stop offset="1" stop-color="#3d2110"/></linearGradient></defs>${stems}
+    <path d="M84,30Q122,34 160,14Q198,34 236,30L228,222Q226,246 206,262H114Q94,246 92,222Z" fill="url(#w)" stroke="#a0713f" stroke-width="2"/>
+    <rect x="116" y="266" width="88" height="34" fill="#24150c"/><rect x="112" y="258" width="96" height="9" rx="2" fill="#f3ead6"/>${lines}${posts}</svg>` + pegs;
+  }
+  $('a4').textContent = S.a4 + ' Hz'; $('tuning').value = S.t;
+  idle(); paint();
+}
+function paint() {
+  const on = auto || chroma() ? lit : sel;
+  document.querySelectorAll('.peg,.st').forEach(b => { const i = +b.dataset.i; b.classList.toggle('act', i == on); b.classList.toggle('ok', tuned.has(i)); });
+  $('auto').setAttribute('aria-pressed', auto);
+  $('auto').textContent = auto ? '自動辨識弦' : `只調 ${strs.length - sel} 弦，改回自動`;
+  $('play').textContent = '聽參考音 ' + strs[sel].name;
+}
+const text = (id, s) => { if ($(id).textContent != s) $(id).textContent = s; };
+function idle(msg) {
+  $('dial').className = ''; $('needle').setAttribute('opacity', 0);
+  $('note').textContent = '–'; $('num').textContent = '';
+  text('say', msg || (stream ? '彈一條弦' : '按「開始調音」，再彈一條弦'));
+}
+
+// 麥克風
+let stream = null, ctx = null, an = null, buf = null, timer = 0, busy = false, lock = null, hist = [], odd = 0, good = 0, bad = 0, last = 0, mute = 0;
+function resetRun() { good = bad = odd = 0; }
+const audio = () => { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state != 'running') ctx.resume(); return ctx; };
+async function start() {
+  if (busy || stream) return;
+  busy = true;
+  try {
+    audio();
+    if (!navigator.mediaDevices?.getUserMedia) throw {name:'NotAllowedError'};
+    stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+    stream.getTracks()[0].onended = stop;
+    const c = audio();
+    an = c.createAnalyser();
+    an.fftSize = Math.min(8192, 2 ** Math.ceil(Math.log2(c.sampleRate * 0.08)));
+    buf = new Float32Array(an.fftSize);
+    an.src = c.createMediaStreamSource(stream); an.src.connect(an);
+    hist = []; resetRun(); timer = setInterval(tick, 50);
+    $('mic').textContent = '停止'; $('mic').classList.add('on'); idle();
+    navigator.wakeLock?.request('screen').then(l => stream ? lock = l : l.release()).catch(() => {});
+  } catch (e) {
+    stop();
+    idle(e?.name == 'NotFoundError' ? '找不到麥克風' : '這裡不能用麥克風。請用 Safari 或 Chrome 開啟並允許麥克風，或點弦鈕聽參考音');
+  }
+  busy = false;
+}
+function stop() {
+  clearInterval(timer); stream?.getTracks().forEach(t => t.stop()); an?.src?.disconnect();
+  stream = an = null; lock?.release().catch(() => {}); lock = null;
+  $('mic').textContent = '開始調音'; $('mic').classList.remove('on'); idle();
+}
+function tick() {
+  if (!an || performance.now() < mute) return;
+  an.getFloatTimeDomainData(buf);
+  const f = detectPitch(buf, ctx.sampleRate), now = performance.now();
+  if (!f) { if (hist.length && now - last > 1500) { hist = []; resetRun(); lit = -1; idle(); paint(); } return; }
+  last = now;
+  const m = toMidi(f), med = a => [...a].sort((p, q) => p - q)[a.length >> 1];
+  // 突然跳音要連續三次才採用，避免指針亂跳
+  if (hist.length && Math.abs(m - med(hist)) > 0.6) { if (++odd < 3) return; hist = []; resetRun(); }
+  odd = 0; hist.push(m); if (hist.length > 5) hist.shift();
+  if (hist.length > 1) show(med(hist));
+}
+function show(m) {
+  let i, s, d;
+  if (chroma()) { const r = Math.round(m); i = ((r % 12) + 12) % 12; s = {name:N[i], oct:Math.floor(r / 12) - 1, midi:r}; }
+  else {
+    i = auto ? strs.reduce((b, s, k) => Math.abs(s.midi - m) < Math.abs(strs[b].midi - m) ? k : b, 0) : sel;
+    s = strs[i];
+  }
+  d = Math.round((m - s.midi) * 100);
+  if (i != lit) { resetRun(); lit = i; }
+  if (auto) sel = i;
+  const ok = Math.abs(d) <= 5;
+  if (ok) { good++; bad = 0; } else { good = 0; if (Math.abs(d) > 10) bad++; }
+  if (!chroma()) { if (good >= 8) tuned.add(i); if (bad >= 8) tuned.delete(i); }
+  $('dial').className = ok ? 'ok' : '';
+  $('needle').setAttribute('opacity', 1);
+  $('needle').style.transform = `rotate(${Math.max(-54, Math.min(54, d)) * 1.2}deg)`;
+  $('note').innerHTML = `${s.name}<small>${s.oct}</small>`;
+  $('num').textContent = `${hz(m).toFixed(1)} Hz，${d > 0 ? '+' : ''}${d} 音分`;
+  const far = Math.abs(d) >= 100 ? `約 ${Math.round(Math.abs(d) / 100)} 個半音` : '';
+  text('say', ok ? (!chroma() && tuned.size == strs.length ? '全部的弦都準了' : '準了') : d < 0 ? `太低${far}，轉緊` : `太高${far}，轉鬆`);
+  paint();
+}
+
+// 參考音：疊加泛音，播放時暫停偵測，免得聽到自己
+let tone = null;
+function play(i) {
+  const c = audio(), f = hz(strs[i].midi), sec = 2.5, b = c.createBuffer(1, c.sampleRate * sec, c.sampleRate), x = b.getChannelData(0);
+  for (let h = 1; h <= 10; h++) {
+    const w = 2 * Math.PI * f * h / c.sampleRate, k = 0.22 / h ** 0.9, q = (0.8 + 0.35 * h) / c.sampleRate;
+    for (let n = 0; n < x.length; n++) x[n] += k * Math.sin(w * n) * Math.exp(-q * n);
+  }
+  for (let n = 0; n < 200; n++) { x[n] *= n / 200; x[x.length - 1 - n] *= n / 200; }
+  try { tone?.stop(); } catch {}
+  tone = c.createBufferSource(); tone.buffer = b; tone.connect(c.destination); tone.start();
+  mute = performance.now() + sec * 1000 + 150; hist = []; resetRun();
+  idle('參考音播放中'); $('note').innerHTML = `${strs[i].name}<small>${strs[i].oct}</small>`; $('num').textContent = f.toFixed(1) + ' Hz';
+  const mine = tone; tone.onended = () => { if (tone == mine) { mute = 0; idle(); } };
+}
+
+$('tuning').innerHTML = Object.entries(T).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
+$('tuning').onchange = e => { S.t = e.target.value; save(); build(); };
+const a4 = d => { S.a4 = Math.max(430, Math.min(450, S.a4 + d)); save(); build(); };
+$('up').onclick = () => a4(1); $('down').onclick = () => a4(-1);
+$('mic').onclick = () => stream ? stop() : start();
+$('auto').onclick = () => { auto = !auto; hist = []; paint(); };
+$('play').onclick = () => play(sel);
+$('side').addEventListener('click', e => {
+  const b = e.target.closest('.peg'); if (!b) return;
+  sel = +b.dataset.i; if (!chroma()) auto = false; else lit = sel;
+  hist = []; resetRun(); if (!stream || chroma()) play(sel); else if (performance.now() > mute) idle();
+  paint();
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && stream) stop(); });
+build();
+}
+</script>
+</body>
+</html>

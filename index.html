@@ -31,7 +31,9 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFa
 .shell a i{width:8px;height:8px;border-radius:50%;background:var(--c)}
 .shell a[aria-current=page]{background:var(--gold);border-color:var(--gold);color:#000000}.shell a[aria-current=page] i{background:#000000}
 .shell a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media(max-width:480px){.shell .in{gap:5px}.shell a{padding:0 6px;font-size:14px}.shell a i{display:none}}
 .app[hidden]{display:none!important}
+#app-tuner iframe{display:block;width:100%;height:720px;border:0;background:#000}
 .gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--bg);padding:24px}
 .gate[hidden]{display:none}
 .gate-box{width:100%;max-width:320px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
@@ -48,12 +50,14 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFa
   <a href="#money" data-k="money" style="--c:#c08a4a"><i></i>開銷</a>
   <a href="#cat" data-k="cat" style="--c:#f4cd6a"><i></i>貓奴日常</a>
   <a href="#cycle" data-k="cycle" style="--c:#ead5a2"><i></i>週期追蹤</a>
+  <a href="#tuner" data-k="tuner" style="--c:#f4cd6a"><i></i>調音器</a>
 </div></nav>
 
 <div class="app" id="app-todo"></div>
 <div class="app" id="app-cycle" hidden></div>
 <div class="app" id="app-cat" hidden></div>
 <div class="app" id="app-money" hidden></div>
+<div class="app" id="app-tuner" hidden></div>
 
 <template id="tpl-cycle"><style>:host{display:block}
 
@@ -774,6 +778,7 @@ td.saving{opacity:.5}td.saved{box-shadow:inset 0 0 0 2px var(--acc)}
     root.appendChild(document.getElementById('tpl-' + k).content.cloneNode(true));
     hosts[k] = host; window.__roots[k] = root;
   }
+  hosts.tuner = document.getElementById('app-tuner'); // 獨立頁面，用 iframe 顯示
   const syncTheme = () => {
     const t = document.documentElement.getAttribute('data-theme');
     for (const k of keys) { if (t) hosts[k].setAttribute('data-theme', t); else hosts[k].removeAttribute('data-theme'); }
@@ -782,7 +787,7 @@ td.saving{opacity:.5}td.saved{box-shadow:inset 0 0 0 2px var(--acc)}
   themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   syncTheme();
 
-  const HASH = { todo: 'todo', cycle: 'cycle', cat: 'cat', money: 'money' };
+  const HASH = { todo: 'todo', cycle: 'cycle', cat: 'cat', money: 'money', tuner: 'tuner' };
   const show = () => {
     let h = (location.hash || '').slice(1);
     if (!HASH[h]) h = 'todo';
@@ -1974,6 +1979,26 @@ window.claude.use('mcp').then(m=>{
     window.addEventListener('hsa-fresh',function(e){if(e.detail.sid===SID)busy.then(load).catch(function(){})});
   });
 })(window.__roots["todo"]);
+</script>
+<script>
+// 調音器是獨立頁面 tuner/：第一次打開分頁才載入，離開分頁就關掉（麥克風也一起停）
+(function(){
+  var box=document.getElementById('app-tuner');
+  function sync(){
+    var f=box.querySelector('iframe');
+    if(box.hidden){if(f)f.remove();return}
+    if(f)return;
+    f=document.createElement('iframe');
+    f.src='tuner/';f.title='吉他調音器';f.allow='microphone; autoplay; screen-wake-lock';
+    f.addEventListener('load',function(){
+      var m=f.contentDocument&&f.contentDocument.querySelector('main');if(!m)return;
+      new ResizeObserver(function(){f.style.height=Math.ceil(m.getBoundingClientRect().height)+'px'}).observe(m);
+    });
+    box.appendChild(f);
+  }
+  new MutationObserver(sync).observe(box,{attributes:true,attributeFilter:['hidden']});
+  sync();
+})();
 </script>
 </body>
 </html>
